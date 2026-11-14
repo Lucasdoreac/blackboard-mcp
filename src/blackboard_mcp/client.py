@@ -1329,7 +1329,7 @@ class BlackboardClient:
         import base64
         import hashlib
 
-        from .assessment_detail import is_blackboard_redirect_hop, is_same_host_file_route, sniff_image
+        from .assessment_detail import is_blackboard_redirect_hop, is_same_host_file_route, sniff_attachment
 
         detail = await self._assessment_detail(course_id, content_id)
         match = next((a for a in detail["attachments"] if a["index"] == index), None)
@@ -1360,9 +1360,9 @@ class BlackboardClient:
         payload = response.content
         if len(payload) > self._MAX_ATTACHMENT_BYTES:
             raise ValueError("anexo excede o limite de 5 MiB")
-        mime = sniff_image(payload)
+        mime = sniff_attachment(payload)
         if mime is None:
-            raise ValueError("anexo nao e imagem (png/jpeg/gif/webp)")
+            raise ValueError("anexo nao e imagem nem pdf suportado")
         return {
             "course_id": course_id,
             "content_id": content_id,

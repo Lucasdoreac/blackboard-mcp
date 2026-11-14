@@ -165,7 +165,14 @@ def sniff_image(payload: bytes) -> str | None:
     return None
 
 
+def sniff_attachment(payload: bytes) -> str | None:
+    """Tipo provado por magic byte; aceita imagens (PNG, JPEG, GIF, WEBP) e PDF."""
+    if payload.startswith(b"%PDF-"):
+        return "application/pdf"
+    return sniff_image(payload)
+
+
 __all__ = [
     "ASSESSMENT_HANDLER", "activity_ids", "extract_instructions", "is_blackboard_redirect_hop", "is_same_host_file_route",
-    "parse_assessment_detail", "public_view", "sniff_image",
+    "parse_assessment_detail", "public_view", "sniff_image", "sniff_attachment",
 ]

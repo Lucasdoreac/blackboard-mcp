@@ -119,8 +119,16 @@ async def test_attachment_on_another_host_never_receives_the_cookie(
 @pytest.mark.asyncio
 async def test_login_page_instead_of_image_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     client = _client(tmp_path, monkeypatch, RAW, lambda req: httpx.Response(200, content=b"<html>login</html>"))
-    with pytest.raises(ValueError, match="nao e imagem"):
+    with pytest.raises(ValueError, match="nao e imagem nem pdf"):
         await client.read_assessment_attachment("_9_1", "_8_1", 1)
+
+
+@pytest.mark.asyncio
+async def test_attachment_supports_pdf_document(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pdf_bytes = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"
+    client = _client(tmp_path, monkeypatch, RAW, lambda req: httpx.Response(200, content=pdf_bytes))
+    out = await client.read_assessment_attachment("_9_1", "_8_1", 2)
+    assert out["mime_type"] == "application/pdf" and out["size_bytes"] == len(pdf_bytes)
 
 
 ALT = "https://alt-abc123.blackboard.com/bbcswebdav/pid-1-dt-asiobject-rid-3_1/xid-3_1"
