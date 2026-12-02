@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Protótipo local de missões para conhecer o Blackboard MCP, sem login ou conexão com o Blackboard.">
+  <title>Missões | Blackboard MCP</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f9f6f1;
+      --card: #fff;
+      --ink: #0c1a22;
+      --muted: #394750;
+      --faint: #637078;
+      --line: #d9d4d1;
+      --accent: #8565ff;
+      --accent-ink: #6a49d3;
+      --accent-soft: #dddbff;
+      --success: #477900;
+      --shadow: 0 2px 8px rgba(51, 35, 30, .05);
+      --radius: 16px;
+      --body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--body); }
+    main { width: min(100% - 32px, 880px); margin: 0 auto; padding: 48px 0 64px; }
+    header { margin-bottom: 28px; }
+    .eyebrow { display: inline-flex; gap: 8px; align-items: center; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); font-size: 13px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+    h1 { max-width: 700px; margin: 18px 0 10px; font-size: clamp(32px, 7vw, 48px); line-height: 1.08; letter-spacing: -1.5px; }
+    .lede { max-width: 680px; margin: 0; color: var(--muted); font-size: 18px; }
+    .progress-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; align-items: center; margin: 28px 0 20px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+    .progress-copy strong { display: block; font-size: 18px; }
+    .progress-copy span { color: var(--faint); font-size: 14px; }
+    .count { color: var(--accent-ink); font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .track { grid-column: 1 / -1; height: 10px; overflow: hidden; border-radius: 999px; background: #ece8e5; }
+    .fill { width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width .2s ease; }
+    .missions { display: grid; gap: 12px; }
+    .mission { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+    .number { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 11px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
+    .mission h2 { margin: 1px 0 4px; font-size: 17px; line-height: 1.3; }
+    .mission p { margin: 0; color: var(--muted); font-size: 14px; }
+    .mission small { display: block; margin-top: 8px; color: var(--faint); font-size: 12px; }
+    .toggle { min-width: 96px; padding: 9px 12px; border: 1px solid var(--accent-ink); border-radius: 10px; background: #fff; color: var(--accent-ink); font: 600 14px var(--body); cursor: pointer; }
+    .toggle:hover { background: var(--accent-soft); }
+    .toggle[aria-pressed="true"] { border-color: var(--success); background: #edf4e4; color: var(--success); }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-top: 18px; }
+    .local-note { margin: 0; color: var(--faint); font-size: 13px; }
+    .reset { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--muted); font: 500 13px var(--body); cursor: pointer; }
+    .reset:hover { background: #fff; }
+    .safety { margin-top: 30px; padding: 17px 19px; border-left: 4px solid var(--accent); border-radius: 0 12px 12px 0; background: #fff; color: var(--muted); font-size: 14px; }
+    .safety strong { color: var(--ink); }
+    footer { margin-top: 28px; color: var(--faint); font-size: 13px; }
+    @media (max-width: 560px) {
+      main { padding-top: 30px; }
+      .mission { grid-template-columns: 34px minmax(0, 1fr); }
+      .toggle { grid-column: 2; justify-self: start; }
+      .progress-card { padding: 16px; }
+      .count { font-size: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="eyebrow"><span class="dot" aria-hidden="true"></span>Tour de demonstração · modo local</span>
+      <h1>Conheça o Blackboard MCP</h1>
+      <p class="lede">Complete missões curtas para entender o que o projeto faz, como começar e onde ficam os limites de segurança.</p>
+    </header>
+
+    <section class="progress-card" aria-label="Progresso das missões">
+      <div class="progress-copy">
+        <strong id="progress-title">Seu progresso</strong>
+        <span id="progress-hint">Marque uma missão quando terminar de ler.</span>
+      </div>
+      <span class="count" id="progress-count" aria-live="polite">0 de 6</span>
+      <div class="track" id="progress-track" role="progressbar" aria-label="Missões concluídas" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0">
+        <div class="fill" id="progress-fill"></div>
+      </div>
+    </section>
+
+    <section class="missions" aria-label="Lista de missões">
+      <article class="mission" data-id="mcp">
+        <span class="number" aria-hidden="true">01</span>
+        <div><h2>Entenda a conexão</h2><p>O MCP permite que um assistente compatível consulte ferramentas locais do Blackboard MCP.</p><small>Missão de leitura · não precisa instalar nada.</small></div>
+        <button class="toggle" type="button" aria-pressed="false">Marcar feita</button>
+      </article>
+      <article class="mission" data-id="local">
+        <span class="number" aria-hidden="true">02</span>
+        <div><h2>Veja onde os dados ficam</h2><p>Configuração, sessão e downloads ficam por padrão na pasta local do usuário.</p><small>Não compartilhe nem sincronize publicamente os dados privados do perfil.</small></div>
+        <button class="toggle" type="button" aria-pressed="false">Marcar feita</button>
+      </article>
+      <article class="mission" data-id="setup">
+        <span class="number" aria-hidden="true">03</span>
+        <div><h2>Conheça a configuração</h2><p>A instalação atual é pelo código-fonte. O comando <code>setup</code> pergunta a instituição e o nome do perfil.</p><small>O tour não roda comandos nem abre o Chrome.</small></div>
+        <button class="toggle" type="button" aria-pressed="false">Marcar feita</button>
+      </article>
+      <article class="mission" data-id="read">
+        <span class="number" aria-hidden="true">04</span>
+        <div><h2>Explore as leituras</h2><p>O projeto pode listar disciplinas, conteúdos, atividades, prazos, avisos, documentos e legendas.</p><small>Consultas de leitura não abrem uma nova tentativa de avaliação.</small></div>
+        <button class="toggle" type="button" aria-pressed="false">Marcar feita</button>
+      </article>
+      <article class="mission" data-id="writes">
+        <span class="number" aria-hidden="true">05</span>
+        <div><h2>Aprenda os dois limites de escrita</h2><p>Enviar mensagem e entregar atividade são ações explícitas e potencialmente irreversíveis. Ambas começam em prévia; exigem confirmação para executar.</p><small>Revise o texto e destinatário, ou o arquivo e plano, antes de aprovar.</small></div>
+        <button class="toggle" type="button" aria-pressed="false">Marcar feita</button>
+      </article>
+      <article class="mission" data-id="review">
+        <span class="number" aria-hidden="true">06</span>
+        <div><h2>Planeje a revisão no seu Mac</h2><p>Antes de integrar uma proposta, confira os passos de instalação e os comandos no ambiente de destino.</p><small>Este protótipo não substitui um teste local com a instalação real.</small></div>
+        <button class="toggle" type="button" aria-pressed="false">Marcar feita</button>
+      </article>
+    </section>
+
+    <div class="foot">
+      <p class="local-note" id="storage-note">O progresso fica neste navegador, quando o armazenamento local está disponível.</p>
+      <button class="reset" id="reset" type="button">Zerar progresso</button>
+    </div>
+
+    <aside class="safety"><strong>Demo segura:</strong> esta página não faz login, não acessa o Blackboard, não envia conteúdo e não carrega scripts, fontes ou recursos externos. As marcações são apenas uma simulação de progresso.</aside>
+    <footer>Blackboard MCP · proposta de experiência local, independente do repositório publicado.</footer>
+  </main>
+  <script>
+    (() => {
+      const key = "blackboard-mcp-missions-v1";
+      const cards = [...document.querySelectorAll(".mission")];
+      const count = document.getElementById("progress-count");
+      const title = document.getElementById("progress-title");
+      const hint = document.getElementById("progress-hint");
+      const track = document.getElementById("progress-track");
+      const fill = document.getElementById("progress-fill");
+      const storageNote = document.getElementById("storage-note");
+      let done = {};
+      let persistent = true;
+
+      try {
+        const saved = localStorage.getItem(key);
+        done = saved ? JSON.parse(saved) : {};
+        if (!done || typeof done !== "object" || Array.isArray(done)) done = {};
+      } catch (_) {
+        persistent = false;
+        storageNote.textContent = "Armazenamento local indisponível: as marcações valem só enquanto esta página estiver aberta.";
+      }
+
+      function render() {
+        let finished = 0;
+        for (const card of cards) {
+          const id = card.dataset.id;
+          const isDone = done[id] === true;
+          const button = card.querySelector("button");
+          button.setAttribute("aria-pressed", String(isDone));
+          button.textContent = isDone ? "Feita ✓" : "Marcar feita";
+          if (isDone) finished++;
+        }
+        count.textContent = `${finished} de ${cards.length}`;
+        track.setAttribute("aria-valuenow", String(finished));
+        fill.style.width = `${Math.round(finished / cards.length * 100)}%`;
+        if (finished === cards.length) {
+          title.textContent = "Tour concluído";
+          hint.textContent = "Você revisou os pontos principais. As marcações continuam somente neste navegador.";
+        } else {
+          title.textContent = "Seu progresso";
+          hint.textContent = "Marque uma missão quando terminar de ler.";
+        }
+      }
+
+      function save() {
+        if (!persistent) return;
+        try { localStorage.setItem(key, JSON.stringify(done)); }
+        catch (_) {
+          persistent = false;
+          storageNote.textContent = "Não foi possível salvar neste navegador; as marcações ficam só enquanto a página estiver aberta.";
+        }
+      }
+
+      for (const card of cards) {
+        card.querySelector("button").addEventListener("click", () => {
+          const id = card.dataset.id;
+          done[id] = done[id] !== true;
+          save();
+          render();
+        });
+      }
+      document.getElementById("reset").addEventListener("click", () => {
+        done = {};
+        save();
+        render();
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
