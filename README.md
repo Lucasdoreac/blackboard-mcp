@@ -1,278 +1,109 @@
 # Blackboard MCP
 
-> Local access to Blackboard Ultra for any MCP-compatible client: reads freely,
-> writes only your assignment submission, and only when you say so.
+Conecte um assistente compatível com MCP ao Blackboard Ultra **no seu computador**. Consulte disciplinas, materiais, atividades, prazos e avisos sem enviar cookies ao projeto ou a um servidor central.
 
-Deixa um assistente de IA (Claude, Codex ou outro que fale MCP) **ler o seu
-Blackboard** — disciplinas, materiais, atividades, prazos e avisos — para
-você perguntar coisas como *"quais atividades vencem esta semana?"* ou
-*"resume o aviso novo de Cálculo"*.
+> **Importante: duas ferramentas podem criar conteúdo no Blackboard.** `send_course_message` pode enviar uma mensagem para a caixa de outra pessoa; `submit_assignment` pode entregar um arquivo e consumir uma tentativa. Ambas ficam em prévia por padrão (`confirm=false`) e só escrevem com `confirm=true`; a ação confirmada é irreversível. Revise exatamente o destinatário/texto ou o arquivo/plano antes de aprovar. As demais ferramentas consultam ou atualizam dados locais, autenticam a sessão ou baixam material localmente.
 
-- **Lê tudo, escreve uma coisa só.** A única escrita é `submit_assignment`:
-  entregar uma atividade. Ela é **inerte por padrão** — sem `confirm=true` ela
-  não manda nada, só mostra o que faria e quantas tentativas restam. Nunca abre
-  tentativa de prova, nunca muda nota, nunca apaga nada.
-  Todo o resto do projeto continua sendo leitura, e isso é garantido por teste:
-  a sessão de leitura não tem método de escrita, que vive numa classe separada
-  (`submitting.SubmissionWriter`).
-- **Roda no seu computador.** Seu login fica numa pasta só sua; senha, código
-  de verificação e cookies nunca são mostrados nem enviados a ninguém.
-- **Nasceu para a UDF** (é o Blackboard que vem configurado por padrão) e
-  **serve qualquer faculdade com Blackboard Ultra** — o `setup` pergunta o
-  endereço da sua.
-- **Sem telemetria.** Não há conta Blackboard MCP, servidor central nem envio
-  de cookies para o projeto.
+## Comece
 
-> **O que é MCP?** É o jeito padrão de ligar uma ferramenta a um assistente de
-> IA. Você instala o Blackboard MCP uma vez e avisa o assistente que ele existe
-> — daí em diante o assistente consulta o Blackboard sozinho quando precisa.
+Requisitos: macOS ou Linux, Python 3.11 ou mais recente (gerenciado pelo `uv`), Google Chrome e um cliente MCP, como Claude Desktop, Claude Code ou Codex. A instalação atual é pelo código-fonte; não instale um pacote de terceiros homônimo.
 
----
+1. Instale o `uv` pelo instalador oficial e reabra o Terminal:
 
-## Antes de começar
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   uv --version
+   ```
 
-Você precisa de:
+2. Clone o projeto e execute a configuração interativa:
 
-| O quê | Por quê |
-|---|---|
-| **macOS ou Linux** | O Windows ainda não é suportado. |
-| **Google Chrome** instalado | É por ele que você faz login no Blackboard. |
-| **Um assistente com MCP** | Claude Desktop, Claude Code, Codex… |
-| Uns **15 minutos** | Na primeira vez. |
+   ```bash
+   git clone https://github.com/Lucasdoreac/blackboard-mcp.git ~/blackboard-mcp
+   cd ~/blackboard-mcp
+   uv run blackboard-mcp setup
+   ```
 
-Todos os comandos abaixo são digitados no **Terminal** (no Mac: abra o
-*Spotlight* com `⌘ + espaço`, digite `Terminal` e aperte Enter). Copie uma
-linha por vez, cole no Terminal e aperte Enter.
+   `setup` exige a URL HTTPS da instituição e um nome de perfil. O código traz a UDF (`https://bb.cruzeirodosulvirtual.com.br`) como URL padrão de perfil, mas o assistente de configuração ainda pede que você informe o endereço; digite o da sua instituição. O comando abre o Chrome para login/MFA. **Mantenha essa janela aberta enquanto usar o projeto:** leituras de página dependem dessa sessão.
 
----
+3. Confira o acesso com uma consulta de leitura:
 
-## Passo 1 — Instalar o `uv`
+   ```bash
+   uv run blackboard-mcp courses --profile NOME_DO_PERFIL
+   ```
 
-O `uv` baixa e prepara tudo o que o programa precisa (inclusive o Python).
+   Substitua `NOME_DO_PERFIL` pelo que você escolheu. Para reconectar depois, use `uv run blackboard-mcp login --profile NOME_DO_PERFIL`.
 
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
+## Conectar ao cliente MCP
 
-**Feche o Terminal e abra de novo** para ele reconhecer o `uv`. Para conferir:
-
-```bash
-uv --version
-```
-
-Se aparecer um número de versão, deu certo.
-
-## Passo 2 — Baixar o Blackboard MCP
-
-```bash
-git clone https://github.com/Lucasdoreac/blackboard-mcp.git ~/blackboard-mcp
-```
-
-> **Distribuição:** hoje a instalação é pelo código-fonte. A publicação no
-> PyPI será adicionada quando houver uma primeira release estável; não execute
-> instaladores de terceiros com o mesmo nome.
-
-> No Mac, se aparecer uma janela pedindo para instalar as "ferramentas de linha
-> de comando", aceite, espere terminar e rode o comando de novo.
-
-## Passo 3 — Configurar e fazer login
-
-```bash
-cd ~/blackboard-mcp
-uv run blackboard-mcp setup
-```
-
-O projeto já vem apontado para a UDF; o `setup` grava a faculdade do SEU perfil
-e é o que impede alguém de ser direcionado por engano à instituição de outra
-pessoa. Rode-o mesmo sendo da UDF — é ele que faz o login.
-
-Na primeira vez demora um pouco (está instalando as dependências). Depois ele
-pergunta duas coisas:
-
-1. **O endereço do Blackboard da sua faculdade.** Abra o Blackboard no
-   navegador e copie só o começo do endereço — por exemplo
-   `https://bb.suafaculdade.edu.br`. Na UDF é
-   `https://bb.cruzeirodosulvirtual.com.br` (o padrão do projeto).
-2. **Um nome para o seu perfil.** Digite uma palavra simples, como o seu
-   primeiro nome (`maria`). **Anote:** você vai usar esse nome nos próximos
-   passos.
-
-Em seguida abre uma janela do Chrome. **Faça login normalmente** (e o código de
-verificação, se a faculdade pedir). O Terminal percebe sozinho quando o login
-termina e mostra *"Login confirmado"*. Pode fechar essa janela do Chrome.
-
-## Passo 4 — Conferir
-
-Troque `maria` pelo nome que você escolheu:
-
-```bash
-uv run blackboard-mcp courses --profile maria
-```
-
-Deve aparecer a lista das suas disciplinas. Se apareceu, está tudo pronto do
-lado do Blackboard.
-
-## Passo 5 — Ligar ao seu assistente
-
-Descubra o caminho completo do `uv` (vai ser usado abaixo):
-
-```bash
-which uv
-```
-
-Vai aparecer algo como `/Users/maria/.local/bin/uv`. Nos exemplos, troque:
-- `CAMINHO_DO_UV` pelo que o `which uv` mostrou;
-- `SEU_USUARIO` pelo seu usuário do computador (a parte depois de `/Users/` ou
-  `/home/` no caminho acima);
-- `maria` pelo nome do seu perfil.
-
-### Claude Desktop
-
-1. Abra o Claude Desktop → **Settings** → **Developer** → **Edit Config**.
-2. O arquivo `claude_desktop_config.json` abre. Deixe-o assim (se já houver
-   outros servidores em `mcpServers`, só acrescente o bloco `blackboard`):
+Use o caminho completo do `uv` (`which uv`) e o caminho da pasta clonada. Exemplo para Claude Desktop — substitua `SEU_USUARIO` e `NOME_DO_PERFIL`; preserve outros servidores já configurados em `mcpServers`:
 
 ```json
 {
   "mcpServers": {
     "blackboard": {
-      "command": "CAMINHO_DO_UV",
+      "command": "/Users/SEU_USUARIO/.local/bin/uv",
       "args": [
         "--directory", "/Users/SEU_USUARIO/blackboard-mcp",
-        "run", "blackboard-mcp", "serve", "--profile", "maria"
+        "run", "blackboard-mcp", "serve", "--profile", "NOME_DO_PERFIL"
       ]
     }
   }
 }
 ```
 
-No Linux, o caminho da pasta é `/home/SEU_USUARIO/blackboard-mcp`.
-
-3. Salve, **feche o Claude Desktop por completo e abra de novo**.
-
-> Por que o caminho completo do `uv`? Aplicativos abertos pelo Dock não
-> enxergam os programas que o Terminal enxerga; com `uv` sozinho, o Claude
-> Desktop não acha o programa.
-
-### Claude Code
-
-Um comando no Terminal:
+No Linux, troque `/Users/SEU_USUARIO` por `/home/SEU_USUARIO`. Salve e reinicie completamente o Claude Desktop. Para Claude Code, o comando documentado pelo projeto é:
 
 ```bash
-claude mcp add blackboard -- uv --directory ~/blackboard-mcp run blackboard-mcp serve --profile maria
+claude mcp add blackboard -- uv --directory ~/blackboard-mcp run blackboard-mcp serve --profile NOME_DO_PERFIL
 ```
 
-### Outros assistentes (Codex etc.)
+Em outros clientes, configure o mesmo comando e argumentos. `serve` por stdio é o modo recomendado. `serve-http` é uma opção avançada por socket Unix autenticado; não a exponha à rede.
 
-Todo cliente MCP pede as mesmas duas coisas: o **comando** (`CAMINHO_DO_UV`) e
-os **argumentos**
-(`--directory /Users/SEU_USUARIO/blackboard-mcp run blackboard-mcp serve --profile maria`).
+## O que você pode fazer
 
-## Pronto — experimente
+| Área | Exemplos de ferramentas | O que fazem |
+|---|---|---|
+| Disciplinas | `list_terms`, `list_courses`, `register_course`, `list_registered_courses` | Consultam períodos e cursos; registram cursos acessíveis que não aparecem nos cartões. |
+| Materiais | `list_course_content`, `list_course_tree`, `sync_course`, `sync_available_courses` | Consultam ou sincronizam localmente a estrutura dos cursos. |
+| Atividades | `list_assessments`, `get_assessment`, `list_course_activities`, `submission_status` | Consultam enunciados, prazos e estado da entrega; não abrem tentativa. |
+| Estudo e avisos | `list_answered_assessments`, `read_open_attempt`, `read_assessment_attachment`, `list_announcements` | Leem tentativas já respondidas/abertas, imagens e avisos. Não iniciam uma tentativa. |
+| Mensagens | `list_instructors`, `list_conversations`, `read_conversation` | Consultam professores e conversas existentes. `send_course_message` pode enviar uma mensagem, mas exige aprovação explícita. |
+| Documentos e vídeos | `list_course_documents`, `list_video_descriptions`, `list_video_transcripts` | Leem texto das páginas, descrições de acessibilidade e legendas já disponíveis. |
+| Arquivos | `download_content`, `archive_declared_pdfs`, `list_downloads`, `read_download_chunk` | Baixam materiais pedidos para armazenamento privado local e leem cópias verificadas em blocos limitados. |
 
-Pergunte ao assistente, por exemplo:
-
-- *"Quais disciplinas eu tenho no Blackboard?"*
-- *"Que atividades têm prazo nos próximos dias?"*
-- *"Tem aviso novo em alguma disciplina?"*
-- *"O que pede o enunciado da atividade 3 de Estruturas de Dados?"*
-
----
-
-## Quando algo dá errado
-
-| Aconteceu | O que fazer |
-|---|---|
-| `uv: command not found` | Feche e abra o Terminal de novo. Se continuar, repita o Passo 1. |
-| O assistente diz que precisa de login, ou a sessão expirou | A sessão do Blackboard vence de tempos em tempos. Rode `cd ~/blackboard-mcp && uv run blackboard-mcp login --profile maria` e faça login de novo. |
-| `courses` mostra a lista vazia ou falta disciplina | Algumas disciplinas não aparecem como cartão no Blackboard. Veja "Disciplina que não aparece" abaixo. |
-| O Chrome não abre | Confira se o **Google Chrome** está instalado. Se ele estiver num lugar diferente do normal, informe o caminho antes do comando: `export BLACKBOARD_CHROME_PATH="/caminho/do/chrome"`. |
-| O assistente não mostra o Blackboard | Confira o caminho do `uv` e da pasta no arquivo de configuração e reinicie o assistente por completo. |
-| O login da faculdade bloqueia o navegador | Algumas instituições barram login por navegador controlado por programa; nesse caso não há como contornar por aqui. |
-
-Antes de abrir uma issue, rode este diagnóstico local (não abre Chrome, não
-chama o Blackboard e não imprime cookies):
-
-```bash
-uv run blackboard-mcp doctor --profile maria
-```
-
-### Disciplina que não aparece
-
-Se você acessa a disciplina pelo navegador mas ela não vem na lista, registre-a
-uma vez. O código da disciplina está no endereço dela no Blackboard — a parte
-parecida com `_1169577_1`:
-
-```bash
-uv run blackboard-mcp register-course --profile maria --course-id _1169577_1 --title "Nome da disciplina"
-```
-
-### Sou de outra faculdade
-
-Nada a editar: o `setup` grava o endereço por perfil e
-`BLACKBOARD_BASE_URL` vence tudo (bom para scripts). Se você clonou o projeto
-para a sua instituição e quer que ele já venha configurado, troque só
-`DEFAULT_BASE_URL` em `src/blackboard_mcp/config.py` — é o único lugar do
-código que conhece a instituição.
-
-### Atualizar para a versão mais nova
-
-```bash
-cd ~/blackboard-mcp && git pull
-```
-
----
-
-## O que o assistente consegue fazer
-
-| Ferramenta | Para quê |
-|---|---|
-| `auth_status`, `reauthenticate` | Ver se o login vale e renovar a sessão |
-| `list_terms`, `list_courses` | Semestres e disciplinas |
-| `register_course`, `list_registered_courses`, `sync_registered_courses` | Disciplinas que o Blackboard esconde dos cartões |
-| `list_course_content`, `list_course_tree`, `sync_course`, `sync_available_courses` | Estrutura de pastas e materiais (sem abrir nada) |
-| `list_assessments`, `list_course_activities`, `get_assessment` | Atividades, prazos e enunciados — com o link para abrir no Blackboard |
-| `list_answered_assessments` | Questões de avaliações já respondidas, com gabarito quando o professor liberou |
-| `read_open_attempt` | Questões de uma tentativa que **você** já abriu (nunca abre uma) |
-| `read_assessment_attachment` | Imagens do enunciado |
-| `list_announcements` | Avisos dos professores — com o link |
-| `list_course_documents`, `list_video_descriptions`, `list_video_transcripts` | Texto das páginas, descrições e legendas das videoaulas |
-| `download_content`, `archive_declared_pdfs`, `list_downloads`, `read_download_chunk` | Baixar materiais pedidos para uma pasta privada no seu computador |
+A leitura não inicia tentativa de avaliação, altera nota ou apaga conteúdo. Para **entregar** uma atividade, `submit_assignment` mostra o plano primeiro; só envia com confirmação explícita e pode consumir uma tentativa. Não use como teste.
 
 ## Privacidade e segurança
 
-- Tudo fica em `~/.local/share/blackboard-mcp/`, com permissão só para o seu
-  usuário. O perfil é pessoal — não compartilhe essa pasta.
-- Senha, código de verificação, cookies e links temporários de download nunca
-  aparecem na tela, nas respostas ao assistente nem em arquivos do projeto.
-- O acesso é feito pelo próprio navegador logado, como se fosse você navegando.
-  Nada é escrito no Blackboard.
-- Os materiais baixados ficam no seu computador; o que o assistente faz com as
-  respostas depende do assistente que você usa.
-- **Use só com a sua própria conta**, dentro das regras da sua instituição. O
-  Blackboard MCP não contorna login, verificação em duas etapas nem permissão:
-  ele vê exatamente o que você veria no navegador.
-- `serve` (stdio) é o modo recomendado para assistentes locais. `serve-http`
-  existe apenas para uma bridge local por socket Unix autenticado; ele não deve
-  ser exposto na rede.
+- Configuração, sessão e arquivos baixados ficam por padrão em `~/.local/share/blackboard-mcp/`; não compartilhe nem sincronize essa pasta publicamente.
+- O programa usa a sessão local para acessar a instituição. O projeto não oferece conta central nem telemetria declarada; o navegador ainda se comunica com o Blackboard para cumprir as ações aprovadas.
+- Use apenas sua própria conta e respeite as regras da instituição. O programa não contorna login, MFA ou permissões.
+- Antes de abrir uma issue, `uv run blackboard-mcp doctor --profile NOME_DO_PERFIL` faz um diagnóstico local: não abre o Chrome nem chama o Blackboard. Não inclua senhas, MFA, cookies, capturas com dados pessoais ou URLs temporárias em issues.
+- Se quiser experimentar o guia visual, abra `index.html`. Ele é um protótipo local: missões e progresso ficam apenas no armazenamento local do navegador; não se conecta ao Blackboard nem envia dados.
 
-## Documentação
+## Atualizar e testar
 
-- [Arquitetura](docs/ARCHITECTURE.md) — limites entre navegador, REST e MCP.
-- [Segurança](SECURITY.md) — escopo, sessões e relato de vulnerabilidades.
-- [Contribuição](CONTRIBUTING.md) — ambiente, testes e regras de compatibilidade.
-- [Integração opcional com Sober](docs/SOBER.md) — não é requisito do MCP.
+```bash
+cd ~/blackboard-mcp && git pull
+uv run --frozen pytest -q
+```
 
-## Licença
+O comando de testes usa os testes do repositório; ele não substitui uma revisão da instalação no seu Mac. Não execute `setup`, `login`, `courses` ou qualquer ação de escrita como parte de uma verificação automatizada sem a conta e a autorização apropriadas.
 
-[MIT](LICENSE). Use, modifique e redistribua; mantenha o aviso de copyright.
+## Diagnóstico rápido
 
-## Para quem vai programar
+| Problema | Próxima verificação |
+|---|---|
+| `uv: command not found` | Feche e reabra o Terminal; se necessário, repita a instalação oficial do `uv`. |
+| A sessão expirou | Rode `uv run blackboard-mcp login --profile NOME_DO_PERFIL` e conclua o login no Chrome. |
+| Disciplina ausente | Algumas disciplinas não aparecem nos cartões; registre apenas uma disciplina acessível e confirmada com `uv run blackboard-mcp register-course --profile NOME_DO_PERFIL --course-id ID --title "Nome"`. |
+| Cliente não encontra o MCP | Confira os caminhos completos de `uv` e da pasta e reinicie o cliente. |
+| Chrome não inicia | Confira se o Google Chrome está instalado; o código também aceita `BLACKBOARD_CHROME_PATH`. |
+| Login bloqueado pela instituição | Não tente contornar a proteção; consulte o suporte da instituição. |
 
-- Testes: `uv run --frozen pytest -q`
-- Comandos avulsos (sem perguntas interativas, bom para scripts): `login`,
-  `auth-status`, `courses`, `tree`, `assessments`, `sync`, `download`… — veja
-  `uv run blackboard-mcp --help`. `BLACKBOARD_BASE_URL` substitui o endereço
-  salvo pelo `setup`, e `BLACKBOARD_MCP_HOME` troca a pasta de dados.
-- Decisões de desenho: [`docs/DECISIONS.md`](docs/DECISIONS.md). Integração com
-  o SOBER: [`docs/SOBER.md`](docs/SOBER.md).
+## Documentação e licença
+
+- [Arquitetura](docs/ARCHITECTURE.md) · [Segurança](SECURITY.md) · [Contribuição](CONTRIBUTING.md) · [Decisões de desenho](docs/DECISIONS.md)
+- [Licença MIT](LICENSE).
+
+Issues e código-fonte: [github.com/Lucasdoreac/blackboard-mcp](https://github.com/Lucasdoreac/blackboard-mcp).
